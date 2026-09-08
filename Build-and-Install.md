@@ -163,7 +163,7 @@ cargo clippy --workspace --exclude cli-stressor-cuda-rs --all-targets -- -D warn
 cargo test --package nvoc-core --all-targets
 
 # Python format & lint (matches CI flags)
-ruff format . --preview --check --output-format=github && ruff check . --output-format=github
+ruff format . --check --output-format=github && ruff check . --output-format=github
 
 # GUI tests
 cd gui && uv sync && uv run pytest
@@ -340,7 +340,7 @@ cargo clippy --workspace --exclude cli-stressor-cuda-rs --all-targets -- -D warn
 cargo test --package nvoc-core --all-targets
 
 # Python 格式与 lint（与 CI 参数一致）
-ruff format . --preview --check --output-format=github && ruff check . --output-format=github
+ruff format . --check --output-format=github && ruff check . --output-format=github
 
 # GUI 测试
 cd gui && uv sync && uv run pytest
