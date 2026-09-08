@@ -20,6 +20,7 @@ directory (the Rust toolchain auto-installs via `rust-toolchain.toml`):
 ```bash
 cargo xtask setup    # doctor + bootstrap: submodule, uv envs, pynvoc build, fix hints
 cargo xtask ci       # local mirror of the non-GPU CI gate (fmt + clippy + ruff + tests)
+cargo xtask ci --fmt # same gate, but force-applies fmt/lint fixes first
 cargo xtask build    # workspace build; --cuda 12|11|none selects the stressor generation
 cargo xtask run gui  # or: tui | cli | stressor
 ```
