@@ -21,8 +21,8 @@ uv run maturin develop          # debug build, editable install (add --release f
 Then import anywhere in the workspace environment:
 
 ```python
-import pynvoc                    # wrapper package, re-exports all 105 functions
-import pynvoc._native            # the raw PyO3 module (rarely needed directly)
+import pynvoc  # wrapper package, re-exports all 105 functions
+import pynvoc._native  # the raw PyO3 module (rarely needed directly)
 ```
 
 - Native module name: `pynvoc._native` (`.pyd` on Windows, `.so` on Linux); abi3 wheels for Python >= 3.8 (PyO3 0.29, `abi3-py38`).
@@ -90,10 +90,10 @@ import pynvoc
 
 # 1. Enumerate GPUs (refreshes the process-level inventory cache)
 gpus = pynvoc.discover_gpus("both")
-gpu = gpus[0]["gpu_id_hex"]                # e.g. "0x0700"
+gpu = gpus[0]["gpu_id_hex"]  # e.g. "0x0700"
 
 # 2. Read before writing
-info = pynvoc.query_info(gpu, "both")      # identity, ranges, capability flags
+info = pynvoc.query_info(gpu, "both")  # identity, ranges, capability flags
 status = pynvoc.query_status(gpu, "both")  # live dashboard payload
 settings = pynvoc.query_settings(gpu, "both")
 print(info["name"], info["gpu_series"], info["is_ampere_plus"])
@@ -183,8 +183,8 @@ print(coolers["count"], coolers["coolers"])
 `"auto"` is a true reset, deliberately not the SW temperature-continuous policy: on GPUs whose ClientFanPolicies curve table is empty (default fan control is firmware-side), switching to the curve-following mode parks the fan near 0 RPM until the temperature spikes.
 
 ```python
-pynvoc.set_fan(gpu, "nvapi", "all", "manual", 60)   # fixed 60% level
-pynvoc.set_fan(gpu, "nvapi", "all", "auto", None)   # true reset (clears the override)
+pynvoc.set_fan(gpu, "nvapi", "all", "manual", 60)  # fixed 60% level
+pynvoc.set_fan(gpu, "nvapi", "all", "auto", None)  # true reset (clears the override)
 ```
 
 #### NVML fan TDR recovery — global shutdown + re-discovery + retry
@@ -203,7 +203,7 @@ Payload: `available`, `table_version`, `curve_start_index`, `curve_end_index`, `
 curve = pynvoc.query_vbios_vf_curve(gpu)
 if curve["available"]:
     start, end = curve["curve_start_index"], curve["curve_end_index"]
-    for p in curve["points"][start:end + 1]:
+    for p in curve["points"][start : end + 1]:
         print(p["index"], p["freq_mhz"], p["v_min_mv"], "-", p["v_max_mv"], "mV")
 ```
 
@@ -213,8 +213,8 @@ if curve["available"]:
 - `query_power_ceiling(gpu)` — the effective PPAB wall (nvidia-smi's "Ceiling" trio): `{policy_index, default_watt, requested_watt, dnotify_watt, ceiling_watt}` where `ceiling_watt = min(requested TGP, active D-Notifier cap)`. This is the "you set 100 W — here is what actually applies" value the GUI/TUI power slider anchors to. Returns `None` where the private family is unavailable.
 
 ```python
-pynvoc.set_ppab_status(gpu, True)       # enable PPAB (mobile dynamic-boost wall)
-pynvoc.set_tgp_watt(gpu, 140, None)     # request 140 W
+pynvoc.set_ppab_status(gpu, True)  # enable PPAB (mobile dynamic-boost wall)
+pynvoc.set_tgp_watt(gpu, 140, None)  # request 140 W
 ceiling = pynvoc.query_power_ceiling(gpu)
 print(ceiling["requested_watt"], "->", ceiling["ceiling_watt"], "W")
 ```
@@ -237,7 +237,7 @@ print(ceiling["requested_watt"], "->", ceiling["ceiling_watt"], "W")
 # raw-converted private point write (public VFP unsupported):
 delta = pynvoc.clk_vf_delta_for_target_mhz(1800, 1900.0, "graphics")["delta"]
 if delta is not None:
-    pynvoc.set_vfp_point_private(gpu, 0, 42, delta, False)   # mode-1 raw delta
+    pynvoc.set_vfp_point_private(gpu, 0, 42, delta, False)  # mode-1 raw delta
 ```
 
 Related private clock surfaces: `query_private_freq_domain_info(gpu)` (controllable-domain block, RM GET_CONTROL 0x2080901b), `query_clk_domain_freq(gpu, domain_bit)` (two-sample MEASURE_FREQ, RM 0x20809006; domain bits GPC=0, XBAR=1, SYS=2, MCLK=4), `query_private_freq_domain_status(gpu, domain_bit)` (green-curve direct measure 0x527FC458, no 50 ms sleep, HBM already divided), and `set_clk_domain_offset(gpu, domain_bit, offset_khz, slot=None, temporary=None)` (SET_CONTROL 0x2080d01c; slot 0 = the signed frequency offset, slot mapping is generation-dependent; `temporary=True` restores the snapshot before returning; **no magnitude limit is enforced — you own the range policy**). All of these are marked **DANGEROUS GPU clock writes** in the source.
@@ -280,8 +280,8 @@ uv run maturin develop          # debug 构建 + 可编辑安装（发布版加 
 然后即可在工作区环境中的任意位置导入：
 
 ```python
-import pynvoc                    # 封装包，转发全部 105 个函数
-import pynvoc._native            # 原始 PyO3 模块（一般无需直接使用）
+import pynvoc  # 封装包，转发全部 105 个函数
+import pynvoc._native  # 原始 PyO3 模块（一般无需直接使用）
 ```
 
 - 原生模块名：`pynvoc._native`（Windows 为 `.pyd`，Linux 为 `.so`）；abi3 wheel，支持 Python >= 3.8（PyO3 0.29，`abi3-py38`）。
@@ -349,10 +349,10 @@ import pynvoc
 
 # 1. 枚举 GPU（刷新进程级 inventory 缓存）
 gpus = pynvoc.discover_gpus("both")
-gpu = gpus[0]["gpu_id_hex"]                # 例如 "0x0700"
+gpu = gpus[0]["gpu_id_hex"]  # 例如 "0x0700"
 
 # 2. 写入之前先读取
-info = pynvoc.query_info(gpu, "both")      # 身份、范围、能力标志
+info = pynvoc.query_info(gpu, "both")  # 身份、范围、能力标志
 status = pynvoc.query_status(gpu, "both")  # 实时仪表盘负载
 settings = pynvoc.query_settings(gpu, "both")
 print(info["name"], info["gpu_series"], info["is_ampere_plus"])
@@ -442,8 +442,8 @@ print(coolers["count"], coolers["coolers"])
 `"auto"` 是真正的重置，刻意不用 SW 温度连续策略：在 ClientFanPolicies curve 表为空的 GPU 上（默认风扇控制位于固件侧），切到曲线跟随模式会让风扇在温度飙升前一直停在接近 0 RPM。
 
 ```python
-pynvoc.set_fan(gpu, "nvapi", "all", "manual", 60)   # 固定 60% level
-pynvoc.set_fan(gpu, "nvapi", "all", "auto", None)   # 真重置（清除 override）
+pynvoc.set_fan(gpu, "nvapi", "all", "manual", 60)  # 固定 60% level
+pynvoc.set_fan(gpu, "nvapi", "all", "auto", None)  # 真重置（清除 override）
 ```
 
 #### NVML 风扇 TDR 恢复 — 全局 shutdown + 重新发现 + 重试
@@ -462,7 +462,7 @@ pynvoc.set_fan(gpu, "nvapi", "all", "auto", None)   # 真重置（清除 overrid
 curve = pynvoc.query_vbios_vf_curve(gpu)
 if curve["available"]:
     start, end = curve["curve_start_index"], curve["curve_end_index"]
-    for p in curve["points"][start:end + 1]:
+    for p in curve["points"][start : end + 1]:
         print(p["index"], p["freq_mhz"], p["v_min_mv"], "-", p["v_max_mv"], "mV")
 ```
 
@@ -472,8 +472,8 @@ if curve["available"]:
 - `query_power_ceiling(gpu)` — 生效的 PPAB 功耗墙（nvidia-smi 的 "Ceiling" 三元组）：`{policy_index, default_watt, requested_watt, dnotify_watt, ceiling_watt}`，其中 `ceiling_watt = min(请求的 TGP, 生效的 D-Notifier 上限)`。这是"你设了 100 W —— 实际生效的是这个"的值，GUI/TUI 的功耗滑杆以它为锚。私有家族不可用时返回 `None`。
 
 ```python
-pynvoc.set_ppab_status(gpu, True)       # 启用 PPAB（移动端 dynamic-boost 墙）
-pynvoc.set_tgp_watt(gpu, 140, None)     # 请求 140 W
+pynvoc.set_ppab_status(gpu, True)  # 启用 PPAB（移动端 dynamic-boost 墙）
+pynvoc.set_tgp_watt(gpu, 140, None)  # 请求 140 W
 ceiling = pynvoc.query_power_ceiling(gpu)
 print(ceiling["requested_watt"], "->", ceiling["ceiling_watt"], "W")
 ```
@@ -496,7 +496,7 @@ print(ceiling["requested_watt"], "->", ceiling["ceiling_watt"], "W")
 # 私有 raw-converted 点写入（公开 VFP 不受支持时）：
 delta = pynvoc.clk_vf_delta_for_target_mhz(1800, 1900.0, "graphics")["delta"]
 if delta is not None:
-    pynvoc.set_vfp_point_private(gpu, 0, 42, delta, False)   # mode-1 原始 delta
+    pynvoc.set_vfp_point_private(gpu, 0, 42, delta, False)  # mode-1 原始 delta
 ```
 
 相关私有时钟接口：`query_private_freq_domain_info(gpu)`（可控域控制块，RM GET_CONTROL 0x2080901b）、`query_clk_domain_freq(gpu, domain_bit)`（两采样 MEASURE_FREQ，RM 0x20809006；域位 GPC=0、XBAR=1、SYS=2、MCLK=4）、`query_private_freq_domain_status(gpu, domain_bit)`（green-curve 直接测量 0x527FC458，无 50 ms 睡眠，HBM 已做除法），以及 `set_clk_domain_offset(gpu, domain_bit, offset_khz, slot=None, temporary=None)`（SET_CONTROL 0x2080d01c；slot 0 = 有符号频率偏移，slot 映射随世代不同；`temporary=True` 会在返回前恢复快照；**不强制幅值限制 —— 范围策略由调用方负责**）。这些在源码中均标注为 **DANGEROUS GPU clock writes**。
