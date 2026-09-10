@@ -19,6 +19,9 @@ The archived investigations currently support these decisions:
 - GPU-Z's per-rail telemetry investigation found a direct PCI/MMIO path through a kernel driver. Separate NVAPI PowerMonitor handlers can expose useful descriptors or status on some systems, but the available layouts are not a portable product contract.
 - Memory-hotspot MMIO offsets and decoding are architecture- and board-specific. A value observed on one GPU must not be generalized without independent verification.
 - NVAPI and NVML coverage audits are point-in-time inventories. Always compare them with current bindings and the current driver before treating a listed gap as open.
+- Linux NVAPI (`libnvidia-api.so.1`, drivers v525+) is an independent RM client that talks to the kernel directly — not a translation layer over NVML; drivers older than v525 ship no Linux NVAPI at all, so only NVML exists there (2026-09 audit, 610.57.04).
+- Windows-on-ARM64 drivers ship an ARM64X `nvapi64.dll` plus a renamed pure-ARM64 loader installed as `System32\nvml.dll`; the cross-architecture loading quirks are absorbed by nvoc's DLL path resolution instead of forking the vendor wrappers.
+- RM-control direct writes stay out of the product path, and the open kernel modules deliberately strip the clock/power control groups — the open source tree can neither confirm nor refute nvoc's private-interface registry (165-claim reconciliation: 0 conflicts, 2 mechanism-level confirmations). Binding and control-surface decisions are recorded in the monorepo (`docs/reverse-engineering/nvml/binding-strategy-evaluation.md`).
 
 ## Safety requirements
 
@@ -58,6 +61,9 @@ NVOC 的生产代码优先使用有文档的 NVAPI 和 NVML 接口。未公开�
 - GPU-Z 每电源轨（per-rail）遥测调查发现了一条经由内核驱动的直接 PCI/MMIO 路径。独立的 NVAPI PowerMonitor handler 在部分系统上可以暴露有用的描述符或状态，但已有的数据结构布局并不构成可移植的产品契约。
 - 显存热点（memory-hotspot）MMIO 偏移与解码方式依赖具体架构和板卡。在某一块 GPU 上观测到的数值，未经独立验证不得推广。
 - NVAPI 与 NVML 覆盖审计只是某一时点的清单。在把某个列为空缺的能力当作仍然空缺之前，务必与当前 bindings 和当前驱动重新比对。
+- Linux NVAPI（`libnvidia-api.so.1`，驱动 v525+）是直连内核的独立 RM 客户端——不是 NVML 的转译层；v525 之前的 Linux 驱动根本没有 NVAPI，只有 NVML（2026-09 审计，610.57.04）。
+- Windows on ARM64 驱动附带 ARM64X 双视图的 `nvapi64.dll`，并以改名后的纯 ARM64 loader 充当 `System32\nvml.dll`；跨架构加载的坑由 nvoc 的 DLL 路径解析层吸收，不需要 fork 厂商 wrapper。
+- RM 直写不进入产品路径；且开源内核模块刻意剥离了时钟/功率管控组——开源源码树既不能证实也不能证伪 nvoc 的私有接口注册表（165 条主张对账：0 冲突、2 条机制级确认）。绑定与控制面决策记录在 monorepo（`docs/reverse-engineering/nvml/binding-strategy-evaluation.md`）。
 
 ## 安全要求
 

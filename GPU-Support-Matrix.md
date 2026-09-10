@@ -100,9 +100,12 @@
 - Full NVAPI + NVML support
 - Driver model TDR provides automatic crash recovery
 
+#### Windows on ARM64
+- NVAPI works for ARM64-native processes (`nvapia64.dll`, or the ARM64 view of the ARM64X `nvapi64.dll`), but `System32\nvml.dll` is a renamed pure-ARM64 loader — x64 processes can only use the DriverStore `nvml_arm64ec.dll`, which nvoc resolves automatically (2026-09 RE; monorepo `docs/reverse-engineering/nvapi/woa-arm64-coverage-audit.md`)
+
 #### Linux
-- NVAPI is essentially a `libnvidia-api.so` → `libnvidia-ml.so` translation layer
-- Only NVML interface actually exists, but NVAPI GPU ID indexing works better for professional cards
+- NVAPI (`libnvidia-api.so.1`, v525+) is NOT a translation layer over NVML — it is an independent RM client that talks to `/dev/nvidia%d` via ioctl directly (RE-verified on 610.57.04, see `docs/reverse-engineering/nvapi/linux-version-coverage-audit.md`); drivers older than v525 (e.g. 470) ship no `libnvidia-api` at all, so only NVML exists there
+- NVAPI and NVML coexist as two parallel channels to the same kernel RM; NVAPI GPU ID indexing works better for professional cards
 - NVML frequency range lock maps to voltage range lock under the hood
 - Unstable overclock recovery ceiling is generally lower than Windows TDR
 
@@ -210,9 +213,12 @@
 - 完整 NVAPI + NVML 支持
 - 驱动模型 TDR 提供自动崩溃恢复
 
+#### Windows on ARM64
+- ARM64 原生进程的 NVAPI 可用（`nvapia64.dll` 原生 shim，或 ARM64X `nvapi64.dll` 的 ARM64 视图），但 `System32\nvml.dll` 是改名后的纯 ARM64 loader——x64 进程只能用 DriverStore 里的 `nvml_arm64ec.dll`，nvoc 已自动解析（2026-09 逆向；monorepo `docs/reverse-engineering/nvapi/woa-arm64-coverage-audit.md`）
+
 #### Linux
-- NVAPI 本质是 `libnvidia-api.so` → `libnvidia-ml.so` 转译层
-- 实际只存在 NVML 接口，但 NVAPI 的 GPU ID 索引对专业卡支持更好
+- NVAPI（`libnvidia-api.so.1`，v525+）**不是** NVML 的转译层——它是独立的 RM 客户端，直接 ioctl `/dev/nvidia%d`（610.57.04 逆向验证，见 `docs/reverse-engineering/nvapi/linux-version-coverage-audit.md`）；v525 之前（如 470）根本没有 `libnvidia-api`，那些版本只有 NVML
+- NVAPI 与 NVML 是打到同一内核 RM 的两条平行通道；NVAPI 的 GPU ID 索引对专业卡支持更好
 - NVML 的频率范围锁定底层是电压范围锁定
 - 不稳定超频恢复限度一般低于 Windows TDR
 
