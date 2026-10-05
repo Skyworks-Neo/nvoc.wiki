@@ -77,7 +77,7 @@ nvoc-cli set-ecc-configuration on --immediate    # apply now (hardware-dependent
 | Command | Purpose | 用途 |
 |---|---|---|
 | `get-public-power-limit` | Power-limit range — NVML watts (min/current/max) or NVAPI TDP percent + mobile tgp_range | 功率限制范围——NVML 瓦特（min/current/max）或 NVAPI TDP 百分比 + 移动端 tgp_range |
-| `set-power-limit WATT [--policy-index N]` | Set TGP in watts (NVAPI mobile slider / NVML power-management limit) | 按瓦特设置 TGP（NVAPI 移动端滑条 / NVML 功率管理限制） |
+| `set-pwr-cur-limit TARGET VALUE [--policy-index N]` | Set a power/current limit — `tgp`/`board` (TGP or board-power row; NVAPI compact core, or `--nvml` for the nvidia-smi `-pl` path), `nvvdd`/`msvdd` (OCP current), or any `get-power-channels` index | 设置功率/电流限制——`tgp`/`board`（TGP 或板功率行；NVAPI 紧凑核心，或 `--nvml` 走 nvidia-smi `-pl`）、`nvvdd`/`msvdd`（OCP 电流）或任意 `get-power-channels` 索引 |
 | `reset-power-limit [--policy-index N]` | Reset NVAPI TGP to rated/default (mobile) | 将 NVAPI TGP 复位到额定/默认（移动端） |
 | `get-power-ceiling` | Effective power wall on PPAB mobiles: requested TGP + D-Notifier cap, ceiling = min | PPAB 移动端的有效功率墙：请求 TGP + D-Notifier 上限，ceiling = 二者取小 |
 | `set-public-tgp-percent PCT` | Set NVAPI power limit in percent (ClientPowerPolicies) | 按百分比设置 NVAPI 功率限制 |
@@ -106,14 +106,16 @@ nvoc-cli get-power-ceiling
 
 The **effective PPAB wall**: ceiling = min(requested TGP, active D-Notifier cap). Human output shows Ceiling / Requested TGP / D-Notifier Cap / Default TGP in watts; unsupported GPUs return `{"supported": false}`.
 
-#### set-power-limit
+#### set-pwr-cur-limit
 
 ```bash
-nvoc-cli set-power-limit 140              # auto: NVAPI first
-nvoc-cli set-power-limit 140W --nvml      # NVML power-management limit
+nvoc-cli set-pwr-cur-limit tgp 140              # auto: NVAPI board-power/TGP row
+nvoc-cli set-pwr-cur-limit board 140W --nvml    # NVML power-management limit
+nvoc-cli set-pwr-cur-limit nvvdd 140            # OCP current channel (NVAPI only)
+nvoc-cli set-pwr-cur-limit 2 140w               # any get-power-channels index
 ```
 
-Watts positional accepts a `W` suffix. The driver clamps to the valid range — record `get-public-power-limit` output first.
+Watts on the `tgp`/`board` target (`W` suffix accepted), amperes on the OCP current channels (`ma`/`mw` = raw driver integer). The driver clamps to the valid range — record `get-power-channels` (indices + windows) or `get-public-power-limit` output first. `--nvml` applies to `tgp`/`board` only. HIGH RISK: raising an OCP ceiling disables a safety net (no confirmation gate). This command absorbed the old `set-power-limit` (NVAPI TGP + NVML `-pl`) and `set-ocp-limit`; those names are gone.
 
 ### Thermal family (`thermal`, 9 commands)
 
@@ -405,7 +407,7 @@ No console progress output. `--incomplete` queries partial results of an INCOMPL
 
 ### Renamed commands (2026-08 normalization — old scripts)
 
-Normalization per `cli/RENAME_DECISIONS.md` (offsets not deltas, `temp-limit` not `thermal-limit`, symmetric get/set/reset stems). Notable renames: `get-vfp`→`get-public-vftable`, `set-core-offset-mhz`/`set-memory-offset-mhz`→`set-pstate-global-freq-offset --domain`, `set-locked-clocks-mhz`→`set-freq-lock`, `get/set-tgp-watt`→`get/set-power-limit`, `set-dynamic-boost`→`set-ppab-status`, `get/set-pstate-native`→`get/set/reset-pstate-lock`, `get-clk-domains`→`get-private-freq-domain-info`, `get-clk-vf-points`→`get-private-vftable`, `thermal-sim`→`temp-sim`, `get-tdp-temp-limits`→`get-public-power-limit`+`get-public-temp-limit`. One alias remains: `set-legacy-overvolt-uv` → `set-legacy-gpc-rail-overvolt-limit`. The `--policy` fan selector and `--domain` vocabulary above are current as of 2026-09.
+Normalization per `cli/RENAME_DECISIONS.md` (offsets not deltas, `temp-limit` not `thermal-limit`, symmetric get/set/reset stems). Notable renames: `get-vfp`→`get-public-vftable`, `set-core-offset-mhz`/`set-memory-offset-mhz`→`set-pstate-global-freq-offset --domain`, `set-locked-clocks-mhz`→`set-freq-lock`, `get/set-tgp-watt`→`get/set-power-limit`, `set-dynamic-boost`→`set-ppab-status`, `get/set-pstate-native`→`get/set/reset-pstate-lock`, `get-clk-domains`→`get-private-freq-domain-info`, `get-clk-vf-points`→`get-private-vftable`, `thermal-sim`→`temp-sim`, `get-tdp-temp-limits`→`get-public-power-limit`+`get-public-temp-limit`, and the `set-power-limit` + `set-ocp-limit` merge into `set-pwr-cur-limit`. One alias remains: `set-legacy-overvolt-uv` → `set-legacy-gpc-rail-overvolt-limit`. The `--policy` fan selector and `--domain` vocabulary above are current as of 2026-09.
 
 > Note: some `cli/README.md` usage examples still show pre-rename names (`get-power-watt`, `set-core-offset-mhz`, `set-locked-clocks-mhz`, `get-vfp`) — those are stale; the names in this page are verified against `cli/src/lib.rs`.
 
@@ -484,7 +486,7 @@ nvoc-cli set-ecc-configuration on --immediate    # 立即生效（是否支持�
 | 命令 | 用途 |
 |---|---|
 | `get-public-power-limit` | 功率限制范围——NVML 瓦特（min/current/max）或 NVAPI TDP 百分比 + 移动端 tgp_range |
-| `set-power-limit WATT [--policy-index N]` | 按瓦特设置 TGP（NVAPI 移动端滑条 / NVML 功率管理限制） |
+| `set-pwr-cur-limit TARGET VALUE [--policy-index N]` | 设置功率/电流限制——`tgp`/`board`（TGP 或板功率行；NVAPI 紧凑核心，或 `--nvml` 走 nvidia-smi `-pl`）、`nvvdd`/`msvdd`（OCP 电流）或任意 `get-power-channels` 索引 |
 | `reset-power-limit [--policy-index N]` | 将 NVAPI TGP 复位到额定/默认（移动端） |
 | `get-power-ceiling` | PPAB 移动端的有效功率墙：请求 TGP + D-Notifier 上限，ceiling = 二者取小 |
 | `set-public-tgp-percent PCT` | 按百分比设置 NVAPI 功率限制（ClientPowerPolicies） |
@@ -513,14 +515,16 @@ nvoc-cli get-power-ceiling
 
 **有效 PPAB 墙**：ceiling = min(请求 TGP, 活动中的 D-Notifier 上限)。human 输出以瓦特显示 Ceiling / Requested TGP / D-Notifier Cap / Default TGP；不支持的 GPU 返回 `{"supported": false}`。
 
-#### set-power-limit
+#### set-pwr-cur-limit
 
 ```bash
-nvoc-cli set-power-limit 140              # auto：NVAPI 优先
-nvoc-cli set-power-limit 140W --nvml      # NVML 功率管理限制
+nvoc-cli set-pwr-cur-limit tgp 140              # auto：NVAPI 板功率/TGP 行
+nvoc-cli set-pwr-cur-limit board 140W --nvml    # NVML 功率管理限制
+nvoc-cli set-pwr-cur-limit nvvdd 140            # OCP 电流通道（仅 NVAPI）
+nvoc-cli set-pwr-cur-limit 2 140w               # 任意 get-power-channels 索引
 ```
 
-瓦特位置参数接受 `W` 后缀。驱动会钳制到有效范围——先记录 `get-public-power-limit` 输出。
+`tgp`/`board` 目标为瓦特（接受 `W` 后缀），OCP 电流通道为安培（`ma`/`mw` = 驱动原始整数）。驱动会钳制到有效范围——先记录 `get-power-channels`（索引 + 窗口）或 `get-public-power-limit` 输出。`--nvml` 仅对 `tgp`/`board` 生效。高危：抬升 OCP 上限即解除一项安全网（无确认门）。本命令吸收了旧的 `set-power-limit`（NVAPI TGP + NVML `-pl`）与 `set-ocp-limit`；旧名已移除。
 
 ### Thermal 族（`thermal`，9 条命令）
 
@@ -812,7 +816,7 @@ nvoc-cli oem-oc-scanner --revert     # 恢复扫描前曲线
 
 ### 命令重命名（2026-08 规范化——老脚本对照）
 
-依据 `cli/RENAME_DECISIONS.md`（offset 取代 delta、`temp-limit` 取代 `thermal-limit`、get/set/reset 词干对称）。重要改名：`get-vfp`→`get-public-vftable`、`set-core-offset-mhz`/`set-memory-offset-mhz`→`set-pstate-global-freq-offset --domain`、`set-locked-clocks-mhz`→`set-freq-lock`、`get/set-tgp-watt`→`get/set-power-limit`、`set-dynamic-boost`→`set-ppab-status`、`get/set-pstate-native`→`get/set/reset-pstate-lock`、`get-clk-domains`→`get-private-freq-domain-info`、`get-clk-vf-points`→`get-private-vftable`、`thermal-sim`→`temp-sim`、`get-tdp-temp-limits`→`get-public-power-limit`+`get-public-temp-limit`。仅存一个别名：`set-legacy-overvolt-uv` → `set-legacy-gpc-rail-overvolt-limit`。上文 `--policy` 风扇选择器与 `--domain` 词汇截至 2026-09 均为最新。
+依据 `cli/RENAME_DECISIONS.md`（offset 取代 delta、`temp-limit` 取代 `thermal-limit`、get/set/reset 词干对称）。重要改名：`get-vfp`→`get-public-vftable`、`set-core-offset-mhz`/`set-memory-offset-mhz`→`set-pstate-global-freq-offset --domain`、`set-locked-clocks-mhz`→`set-freq-lock`、`get/set-tgp-watt`→`get/set-power-limit`、`set-dynamic-boost`→`set-ppab-status`、`get/set-pstate-native`→`get/set/reset-pstate-lock`、`get-clk-domains`→`get-private-freq-domain-info`、`get-clk-vf-points`→`get-private-vftable`、`thermal-sim`→`temp-sim`、`get-tdp-temp-limits`→`get-public-power-limit`+`get-public-temp-limit`，以及 `set-power-limit` + `set-ocp-limit` 合并为 `set-pwr-cur-limit`。仅存一个别名：`set-legacy-overvolt-uv` → `set-legacy-gpc-rail-overvolt-limit`。上文 `--policy` 风扇选择器与 `--domain` 词汇截至 2026-09 均为最新。
 
 > 注意：部分 `cli/README.md` 用法示例仍是改名前的旧名（`get-power-watt`、`set-core-offset-mhz`、`set-locked-clocks-mhz`、`get-vfp`）——这些已过期；本页名称均对照 `cli/src/lib.rs` 验证。
 
