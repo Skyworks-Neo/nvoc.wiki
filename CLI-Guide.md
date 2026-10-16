@@ -74,7 +74,7 @@ The bare root help is hand-rendered and grouped into 9 families (the command sur
 - **Auto (no flag)** — commands that support both backends try NVAPI first and fall back to NVML if the NVAPI attempt fails. Per-command exceptions exist where the other backend is the more useful default: `get-public-power-limit` and `get-temp-thresholds` prefer NVML in auto mode, while `set-power-limit` prefers NVAPI.
 - **`--nvml`** — the stable, public NVIDIA Management Library surface. Best for power limits, temperature thresholds, fan control, P-State clock ranges, throttle reasons.
 - **`--nvapi`** — the Windows driver API, including *private* control families (private V/F tables, ClkDomains writes, volt rails, pstates-2.0 internals, D-Notifier, PMGR arbiter). Private surfaces are undocumented, **structure versions vary by driver generation**, and some stamps only exist on specific driver branches — read-only use is recommended until you have verified behavior on your own GPU/driver.
-- **Linux note** (from `cli/README.md`): NVAPI on Linux is essentially a compatibility layer — `libnvidia-api.so.1` translates to `libnvidia-ml.so.1`, so only the NVML interface truly exists. Because NVOC's primary GPU index uses NVAPI, support on Linux can be better than expected for professional cards (P100, V100, …).
+- **Linux note** (from `cli/README.md`): NVAPI and NVML are not layered on each other — `libnvidia-api.so.1` and `libnvidia-ml.so.1` are two parallel, independent user-mode RM clients, each issuing `NV_ESC_RM_CONTROL` to `/dev/nvidiactl` directly, with no shared layer between them. Because NVOC's primary GPU index uses NVAPI, support on Linux can be better than expected for professional cards (P100, V100, …).
 - Unsupported backend + command combinations are rejected at parse time (e.g. `get-throttle-reasons --nvapi` errors out), so a wrong flag never reaches the GPU.
 
 Generation-by-generation compatibility per function is maintained in [[GPU-Support-Matrix]].
@@ -202,7 +202,7 @@ nvoc-cli get-private-vftable --help
 - **auto（不加旗标）**——同时支持两个后端的命令先尝试 NVAPI，失败后回退 NVML。个别命令的 auto 默认例外：`get-public-power-limit` 与 `get-temp-thresholds` 优先 NVML，`set-power-limit` 优先 NVAPI。
 - **`--nvml`**——稳定的公开 NVIDIA Management Library 面。适合功率墙、温度阈值、风扇控制、P-State 频率范围、throttle reasons。
 - **`--nvapi`**——Windows 驱动 API，包含*私有*控制族（私有 V/F 表、ClkDomains 写入、volt rails、pstates-2.0 内部结构、D-Notifier、PMGR arbiter）。私有面未公开文档化，**结构版本随驱动代际变化**，部分 stamp 只存在于特定驱动分支——在自己验证之前建议只读使用。
-- **Linux 说明**（来自 `cli/README.md`）：Linux 上的 NVAPI 本质上是一个兼容层——`libnvidia-api.so.1` 直接转发到 `libnvidia-ml.so.1`，即真正存在的只有 NVML 接口。由于 NVOC 的主 GPU 索引走 NVAPI，专业卡（P100、V100 等）在 Linux 上的支持反而可能比 Windows 更好。
+- **Linux 说明**（来自 `cli/README.md`）：NVAPI 与 NVML 并非彼此的上下层——`libnvidia-api.so.1` 与 `libnvidia-ml.so.1` 是两条平行、独立的用户态 RM 客户端，各自直接对 `/dev/nvidiactl` 发 `NV_ESC_RM_CONTROL`，中间没有共享层。由于 NVOC 的主 GPU 索引走 NVAPI，专业卡（P100、V100 等）在 Linux 上的支持反而可能比 Windows 更好。
 - 不支持的后端 + 命令组合在解析期即被拒绝（例如 `get-throttle-reasons --nvapi` 直接报错），错误旗标不会触达 GPU。
 
 各功能 × GPU 代际的兼容性维护在 [[GPU-Support-Matrix]]。
